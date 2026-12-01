@@ -139,13 +139,11 @@ Notification options:
 
 ## Pushover Notifications
 
-Zoned Security does not depend on Pushover, but it works well with Home
-Assistant's Pushover notification integration. This is useful when Home
-Assistant should send alarm notifications directly instead of routing that
-responsibility through HomeKit automations.
-
-First configure Pushover in Home Assistant. Then reference the resulting notify
-service in `notifications`:
+Zoned Security can send alarm notifications through any compatible Home
+Assistant notification service. To receive them through Pushover, set up the
+[Pushover integration](https://www.home-assistant.io/integrations/pushover/)
+in Home Assistant and use its service (for example, `notify.pushover`).
+Notifications are optional; the alarm also works without them.
 
 ```yaml
 notifications:
@@ -170,10 +168,20 @@ notifications:
     mute_seconds: 60
 ```
 
-When the delayed alarm expires without inhibition, the `alarm` notification is
-sent with additional context: mode, triggering zone, active zones, and time. When
-the alarm is manually inhibited, `alarm_inhibited` is sent with the same context
-when available, then the active zones are cleared.
+### Alarm Notifications
+
+- **Pre-alarm:** An early warning when `pre_alarm` turns on, if `prealert` is
+  configured. This does not start the alarm countdown.
+- **Alarm countdown started:** When `delay_alarm` turns on, whether from a zone
+  trigger or directly, the notice tells you how long you have to inhibit the
+  alarm. It uses the service configured for `alarm`, at normal priority,
+  without a separate notification entry.
+- **Alarm activated:** When the countdown ends with `disable_alarm` off.
+- **Alarm inhibited:** When the countdown ends with `disable_alarm` on. If
+  `alarm_inhibited` is not configured, this uses the service from `alarm`.
+
+The activated and inhibited notices include the mode, triggering zone, active
+zones, and time when that information is available.
 
 ## Example Configuration
 
@@ -295,15 +303,15 @@ starts its configured timer.
 
 During this delay window, a user or automation can turn on `disable_alarm` to
 manually inhibit the alarm. If the timer expires and `disable_alarm` is off, the
-integration sends the configured `alarm` notification with the mode, triggering
-zone, active zones, and time, then turns `delay_alarm` off.
+integration sends the configured `alarm` notification. With the standard
+auto-off behavior, `delay_alarm` turns off when the timer expires.
 
 ### Manual Inhibition
 
 `disable_alarm` is evaluated when `delay_alarm` expires. If it is on, Zoned
-Security sends the configured `alarm_inhibited` notification with the mode,
-triggering zone, active zones, and time when that context is available. It then
-clears active zones and returns the system to its armed base state.
+Security captures the available alarm context, clears active zones, and sends
+the `alarm_inhibited` notification. Clearing the zones returns the system to its
+armed base state.
 
 `disable_alarm` is not turned off by the delayed-alarm decision itself. It stays
 on until its own configured timer expires. This keeps external automations, such

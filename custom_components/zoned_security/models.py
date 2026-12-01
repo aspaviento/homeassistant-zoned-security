@@ -29,6 +29,7 @@ from .const import (
     MODE_NIGHT,
     NOTIFICATION_ALARM,
     NOTIFICATION_ALARM_INHIBITED,
+    NOTIFICATION_COUNTDOWN_STARTED,
     NOTIFICATION_PREALERT,
 )
 
@@ -245,6 +246,7 @@ class ZonedSecuritySystem:
 
     async def async_set_helper(self, helper: str, active: bool) -> None:
         """Set helper switch state."""
+        was_active = self.helpers.get(helper, False)
         self._cancel_timer(helper)
         self.helpers[helper] = active
 
@@ -254,6 +256,10 @@ class ZonedSecuritySystem:
             helper_config = self.config.helpers.get(helper)
             if helper_config and helper_config.period:
                 self._start_timer(helper, helper_config.period)
+                if helper == HELPER_DELAY_ALARM and not was_active:
+                    self.hass.async_create_task(
+                        self.async_send_notification(NOTIFICATION_COUNTDOWN_STARTED)
+                    )
 
         self._notify_listeners()
 
@@ -351,7 +357,30 @@ class ZonedSecuritySystem:
         self._last_notification[notification_key] = now
 
     def _notification_config(self, notification_key: str) -> NotificationConfig | None:
-        """Return configured notification, with an inhibited fallback."""
+        """Return a notification config with event-specific defaults."""
+        if notification_key == NOTIFICATION_COUNTDOWN_STARTED:
+            alarm_config = self.config.notifications.get(NOTIFICATION_ALARM)
+            delay_config = self.config.helpers.get(HELPER_DELAY_ALARM)
+            if (
+                not alarm_config
+                or not alarm_config.service
+                or not delay_config
+                or not delay_config.period
+            ):
+                return None
+
+            return NotificationConfig(
+                service=alarm_config.service,
+                title="Alarm countdown started",
+                message=(
+                    f"The alarm will trigger in {delay_config.period} seconds "
+                    "unless inhibited. "
+                    "Use Disable Alarm to inhibit it."
+                ),
+                priority=0,
+                mute_seconds=0,
+            )
+
         config = self.config.notifications.get(notification_key)
         if config:
             return config
