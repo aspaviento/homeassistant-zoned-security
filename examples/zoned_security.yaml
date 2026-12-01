@@ -44,6 +44,11 @@ zoned_security:
           message: Alarm activated
           priority: 1
           mute_seconds: 60
+        countdown_started:
+          service: notify.notify
+          title: Alarm countdown started
+          priority: 0
+          mute_seconds: 0
         alarm_inhibited:
           service: notify.notify
           title: Security System

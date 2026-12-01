@@ -26,6 +26,7 @@ from .const import (
     CONF_ZONES,
     DEFAULT_DELAY_SECONDS,
     DEFAULT_DISABLE_SECONDS,
+    DEFAULT_MUTE_SECONDS,
     DOMAIN,
     HELPER_DELAY_ALARM,
     HELPER_DISABLE_ALARM,
@@ -33,6 +34,7 @@ from .const import (
     MODE_AWAY,
     MODE_HOME,
     MODE_NIGHT,
+    NOTIFICATION_COUNTDOWN_STARTED,
 )
 from .models import (
     STATE_ARMED_AWAY,
@@ -100,9 +102,7 @@ NOTIFICATION_SCHEMA = vol.Schema(
         vol.Optional("message"): cv.string,
         vol.Optional(CONF_PRIORITY): vol.Coerce(int),
         vol.Optional("sound"): cv.string,
-        vol.Optional(CONF_MUTE_SECONDS, default=60): vol.All(
-            vol.Coerce(int), vol.Range(min=0)
-        ),
+        vol.Optional(CONF_MUTE_SECONDS): vol.All(vol.Coerce(int), vol.Range(min=0)),
     }
 )
 
@@ -133,7 +133,8 @@ SYSTEM_SCHEMA = vol.Schema(
         vol.Optional(CONF_HELPERS, default={}): {
             vol.In([HELPER_DELAY_ALARM, HELPER_PRE_ALARM, HELPER_DISABLE_ALARM]): HELPER_SCHEMA
         },
-        vol.Optional(CONF_NOTIFICATIONS, default={}): {
+        vol.Required(CONF_NOTIFICATIONS): {
+            vol.Required(NOTIFICATION_COUNTDOWN_STARTED): NOTIFICATION_SCHEMA,
             cv.string: NOTIFICATION_SCHEMA,
         },
     }
@@ -195,7 +196,14 @@ def _build_system_config(key: str, data: dict[str, Any]) -> SystemConfig:
         )
 
     notifications = {
-        notification_key: notification_from_config(notification_config)
+        notification_key: notification_from_config(
+            notification_config,
+            default_mute_seconds=(
+                0
+                if notification_key == NOTIFICATION_COUNTDOWN_STARTED
+                else DEFAULT_MUTE_SECONDS
+            ),
+        )
         for notification_key, notification_config in data.get(CONF_NOTIFICATIONS, {}).items()
     }
     zones = [

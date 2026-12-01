@@ -358,30 +358,28 @@ class ZonedSecuritySystem:
 
     def _notification_config(self, notification_key: str) -> NotificationConfig | None:
         """Return a notification config with event-specific defaults."""
+        config = self.config.notifications.get(notification_key)
         if notification_key == NOTIFICATION_COUNTDOWN_STARTED:
             alarm_config = self.config.notifications.get(NOTIFICATION_ALARM)
             delay_config = self.config.helpers.get(HELPER_DELAY_ALARM)
-            if (
-                not alarm_config
-                or not alarm_config.service
-                or not delay_config
-                or not delay_config.period
-            ):
+            if config is None:
+                return None
+            service = config.service or (alarm_config.service if alarm_config else None)
+            if not service or not delay_config or not delay_config.period:
                 return None
 
-            return NotificationConfig(
-                service=alarm_config.service,
-                title="Alarm countdown started",
-                message=(
+            return replace(
+                config,
+                service=service,
+                title=config.title or "Alarm countdown started",
+                message=config.message or (
                     f"The alarm will trigger in {delay_config.period} seconds "
                     "unless inhibited. "
                     "Use Disable Alarm to inhibit it."
                 ),
-                priority=0,
-                mute_seconds=0,
+                priority=config.priority if config.priority is not None else 0,
             )
 
-        config = self.config.notifications.get(notification_key)
         if config:
             return config
 
@@ -460,7 +458,9 @@ class ZonedSecuritySystem:
         )
 
 
-def notification_from_config(data: dict[str, Any]) -> NotificationConfig:
+def notification_from_config(
+    data: dict[str, Any], *, default_mute_seconds: int = DEFAULT_MUTE_SECONDS
+) -> NotificationConfig:
     """Build notification config from YAML."""
     return NotificationConfig(
         service=data.get(CONF_NOTIFY_SERVICE),
@@ -468,5 +468,5 @@ def notification_from_config(data: dict[str, Any]) -> NotificationConfig:
         message=data.get(CONF_MESSAGE),
         priority=data.get(CONF_PRIORITY),
         sound=data.get(CONF_SOUND),
-        mute_seconds=data.get(CONF_MUTE_SECONDS, DEFAULT_MUTE_SECONDS),
+        mute_seconds=data.get(CONF_MUTE_SECONDS, default_mute_seconds),
     )
