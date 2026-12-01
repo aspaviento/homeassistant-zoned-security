@@ -27,7 +27,7 @@ HomeKit Bridge.
 - Configurable zone switches.
 - Configurable mode switches.
 - Helper switches for delayed alarm, pre-alarm, and manual alarm inhibition.
-- Optional notification services for alarm, inhibited alarm, and pre-alarm events.
+- Notifications for pre-alarm, countdown start, alarm activation, and inhibition.
 - Logbook activity entries for mode changes, zone triggers, and alarm outcomes.
 - Persisted alarm mode and zone state when enabled.
 
@@ -111,7 +111,7 @@ System options:
 - `modes`: display names for `home`, `away`, and `night` mode switches.
 - `zones`: list of zone definitions.
 - `helpers`: helper switch definitions.
-- `notifications`: notification settings. Include a `countdown_started` entry.
+- `notifications`: notification settings. The `countdown_started` entry is required.
 
 Zone options:
 
@@ -144,12 +144,6 @@ Zoned Security can send alarm notifications through any compatible Home
 Assistant notification service. To receive them through Pushover, set up the
 [Pushover integration](https://www.home-assistant.io/integrations/pushover/)
 in Home Assistant and use its service (for example, `notify.pushover`).
-To run without notifications, set `countdown_started: {}` under
-`notifications` and do not configure a notification service.
-
-**Upgrading from v0.1.8 or earlier:** Add `countdown_started` under
-`notifications` for each configured system before restarting Home Assistant.
-Use `countdown_started: {}` to keep using the service configured for `alarm`.
 
 ```yaml
 notifications:
@@ -185,9 +179,8 @@ notifications:
   configured. This does not start the alarm countdown.
 - **Alarm countdown started:** When `delay_alarm` turns on, whether from a zone
   trigger or directly, the notice tells you how long you have to inhibit the
-  alarm. Configure it under `countdown_started`. It uses the service
-  configured for `alarm` and normal priority unless overridden. Leave
-  `message` unset to include the configured delay automatically.
+  alarm. Set the notification service in the required `countdown_started`
+  entry. Leave `message` unset to include the configured delay automatically.
 - **Alarm activated:** When the countdown ends with `disable_alarm` off.
 - **Alarm inhibited:** When the countdown ends with `disable_alarm` on. If
   `alarm_inhibited` is not configured, this uses the service from `alarm`.
