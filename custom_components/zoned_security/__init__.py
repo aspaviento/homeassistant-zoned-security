@@ -19,6 +19,7 @@ from .const import (
     CONF_MUTE_SECONDS,
     CONF_NOTIFICATIONS,
     CONF_PERIOD,
+    CONF_PREALARM_DIAGNOSTICS,
     CONF_RESET_ACTIVE_ZONES_ON_EXPIRE,
     CONF_PRIORITY,
     CONF_STORED,
@@ -125,6 +126,7 @@ SYSTEM_SCHEMA = vol.Schema(
                         {
                             vol.Required(CONF_NAME): cv.string,
                             vol.Required(CONF_OBJECT_ID): cv.slug,
+                            vol.Optional(CONF_PREALARM_DIAGNOSTICS, default=False): cv.boolean,
                         }
                     ),
                 )
@@ -209,7 +211,11 @@ def _build_system_config(key: str, data: dict[str, Any]) -> SystemConfig:
     zones = [
         ZoneConfig(name=zone, object_id=f"{cv.slugify(zone)}_zone")
         if isinstance(zone, str)
-        else ZoneConfig(name=zone[CONF_NAME], object_id=zone[CONF_OBJECT_ID])
+        else ZoneConfig(
+            name=zone[CONF_NAME],
+            object_id=zone[CONF_OBJECT_ID],
+            prealarm_diagnostics=zone.get(CONF_PREALARM_DIAGNOSTICS, False),
+        )
         for zone in data[CONF_ZONES]
     ]
 

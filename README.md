@@ -117,6 +117,8 @@ Zone options:
 
 - `name`: display name for the zone switch and notification context.
 - `object_id`: stable slug used to build the zone switch entity ID.
+- `prealarm_diagnostics`: create a momentary diagnostic switch for this zone
+  (default: `false`).
 
 Helper options:
 
@@ -209,6 +211,7 @@ zoned_security:
       zones:
         - name: Front Door
           object_id: front_door_zone
+          prealarm_diagnostics: true
         - name: Patio
           object_id: patio_zone
 
@@ -293,6 +296,21 @@ Zoned Security is intentionally built as a small state machine plus helper
 switches. The integration owns the alarm mode, active zones, helper timers, and
 notifications. The user decides which automations turn zones on and which
 downstream actions should happen when helper switches change state.
+
+### Pre-Alarm Diagnostics
+
+For a zone with `prealarm_diagnostics: true`, turn on its diagnostic switch to
+send a notice with the zone, selected alarm mode, and time. The switch returns
+to off automatically and does not activate the zone, start pre-alarm, or change
+the alarm mode. The notice uses the Home Assistant service configured under
+`notifications.prealert.service`, independently of the pre-alarm notice.
+A second request during the same pulse does not send an extra notice.
+
+For example, the diagnostic switch for `front_door_zone` is
+`switch.zoned_security_prealarm_diagnostic_front_door_zone`. Test it in Home
+Assistant before exposing it through HomeKit Bridge. In HomeKit, use a separate
+sensor rule to turn it on under the desired alarm modes, leaving the alarm
+rules unchanged. The notice identifies the zone, not the individual sensor.
 
 ### Optional Pre-Alarm
 

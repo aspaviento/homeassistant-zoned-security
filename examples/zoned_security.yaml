@@ -16,6 +16,7 @@ zoned_security:
       zones:
         - name: Front Door
           object_id: front_door_zone
+          prealarm_diagnostics: true
         - name: Patio
           object_id: patio_zone
         - name: Garage

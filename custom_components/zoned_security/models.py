@@ -106,6 +106,7 @@ class ZoneConfig:
 
     name: str
     object_id: str
+    prealarm_diagnostics: bool = False
 
 
 @dataclass
@@ -334,14 +335,43 @@ class ZonedSecuritySystem:
         if last and now - last < timedelta(seconds=config.mute_seconds):
             return
 
+        if await self._async_dispatch_notification(
+            config, self._notification_message(config, context)
+        ):
+            self._last_notification[notification_key] = now
+
+    async def async_send_prealarm_diagnostic(
+        self, zone: ZoneConfig, target_state: Any, activated_at: datetime
+    ) -> None:
+        """Report a diagnostic pulse using the pre-alarm destination."""
+        prealert = self.config.notifications.get(NOTIFICATION_PREALERT)
+        if not prealert or not prealert.service:
+            return
+
+        await self._async_dispatch_notification(
+            NotificationConfig(service=prealert.service, title="Pre-alarm diagnostic"),
+            "\n".join(
+                [
+                    f"Zone: {zone.name}",
+                    f"Mode: {self._mode_label(target_state)}",
+                    f"Time: {dt_util.as_local(activated_at).isoformat(timespec='seconds')}",
+                ]
+            ),
+        )
+
+    async def _async_dispatch_notification(
+        self, config: NotificationConfig, message: str
+    ) -> bool:
+        """Dispatch a notification through its configured service."""
+        if not config.service:
+            return False
+
         domain, _, service = config.service.partition(".")
         if not domain or not service:
             _LOGGER.warning("Invalid notification service configured: %s", config.service)
-            return
+            return False
 
-        data: dict[str, Any] = {
-            "message": self._notification_message(config, context),
-        }
+        data: dict[str, Any] = {"message": message}
         if config.title:
             data["title"] = config.title
 
@@ -354,7 +384,7 @@ class ZonedSecuritySystem:
             data["data"] = extra
 
         await self.hass.services.async_call(domain, service, data, blocking=False)
-        self._last_notification[notification_key] = now
+        return True
 
     def _notification_config(self, notification_key: str) -> NotificationConfig | None:
         """Return a notification config with event-specific defaults."""
