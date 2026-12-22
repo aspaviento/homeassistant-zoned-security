@@ -106,7 +106,7 @@ class ZoneConfig:
 
     name: str
     object_id: str
-    prealarm_diagnostics: bool = False
+    prealarm_diagnostics: bool = True
 
 
 @dataclass

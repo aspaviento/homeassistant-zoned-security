@@ -126,7 +126,7 @@ SYSTEM_SCHEMA = vol.Schema(
                         {
                             vol.Required(CONF_NAME): cv.string,
                             vol.Required(CONF_OBJECT_ID): cv.slug,
-                            vol.Optional(CONF_PREALARM_DIAGNOSTICS, default=False): cv.boolean,
+                            vol.Optional(CONF_PREALARM_DIAGNOSTICS, default=True): cv.boolean,
                         }
                     ),
                 )
@@ -214,7 +214,7 @@ def _build_system_config(key: str, data: dict[str, Any]) -> SystemConfig:
         else ZoneConfig(
             name=zone[CONF_NAME],
             object_id=zone[CONF_OBJECT_ID],
-            prealarm_diagnostics=zone.get(CONF_PREALARM_DIAGNOSTICS, False),
+            prealarm_diagnostics=zone.get(CONF_PREALARM_DIAGNOSTICS, True),
         )
         for zone in data[CONF_ZONES]
     ]

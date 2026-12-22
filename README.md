@@ -118,7 +118,7 @@ Zone options:
 - `name`: display name for the zone switch and notification context.
 - `object_id`: stable slug used to build the zone switch entity ID.
 - `prealarm_diagnostics`: create a momentary diagnostic switch for this zone
-  (default: `false`).
+  (default: `true`). Set it to `false` to skip this zone.
 
 Helper options:
 
@@ -211,7 +211,6 @@ zoned_security:
       zones:
         - name: Front Door
           object_id: front_door_zone
-          prealarm_diagnostics: true
         - name: Patio
           object_id: patio_zone
 
@@ -299,7 +298,7 @@ downstream actions should happen when helper switches change state.
 
 ### Pre-Alarm Diagnostics
 
-For a zone with `prealarm_diagnostics: true`, turn on its diagnostic switch to
+Zoned Security creates a diagnostic switch for each zone by default. Turn it on to
 send a notice with the zone, selected alarm mode, and time. The switch returns
 to off automatically and does not activate the zone, start pre-alarm, or change
 the alarm mode. The notice uses the Home Assistant service configured under
